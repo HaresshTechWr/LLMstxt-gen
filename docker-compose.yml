@@ -1,0 +1,38 @@
+services:
+  backend:
+    build:
+      context: ./backend
+      args:
+        # Set to "true" to bake Playwright + Chromium into the image (~300 MB extra)
+        INSTALL_PLAYWRIGHT: "${INSTALL_PLAYWRIGHT:-false}"
+    ports:
+      - "${BACKEND_PORT:-8000}:8000"
+    environment:
+      ENV: production
+      PORT: "8000"
+      # Comma-separated allowed origins, e.g. https://yourdomain.com
+      ALLOWED_ORIGINS: "${ALLOWED_ORIGINS:-http://localhost:3000}"
+      # Optional: provide a GitHub token to raise the API rate limit (60 → 5000 req/hr)
+      GITHUB_TOKEN: "${GITHUB_TOKEN:-}"
+      # Set to "true" to enable Playwright fallback (requires INSTALL_PLAYWRIGHT=true at build)
+      ENABLE_PLAYWRIGHT: "${ENABLE_PLAYWRIGHT:-false}"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        # Must point to the publicly reachable backend URL
+        NEXT_PUBLIC_API_URL: "${NEXT_PUBLIC_API_URL:-http://localhost:8000}"
+    ports:
+      - "${FRONTEND_PORT:-3000}:3000"
+    depends_on:
+      backend:
+        condition: service_healthy
+    restart: unless-stopped

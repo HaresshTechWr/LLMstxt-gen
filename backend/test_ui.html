@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>llmstxt-generator · Dev Tester</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: #0f1117; color: #e2e8f0;
+      min-height: 100vh; display: flex; flex-direction: column;
+      align-items: center; padding: 48px 16px;
+    }
+    h1 { font-size: 1.5rem; font-weight: 600; letter-spacing: -0.02em; margin-bottom: 6px; }
+    .subtitle { font-size: 0.875rem; color: #64748b; margin-bottom: 24px; }
+    .card {
+      background: #1e2130; border: 1px solid #2d3148;
+      border-radius: 12px; padding: 28px;
+      width: 100%; max-width: 760px; margin-bottom: 16px;
+    }
+    label {
+      display: block; font-size: 0.78rem; font-weight: 500;
+      color: #94a3b8; margin-bottom: 8px;
+      text-transform: uppercase; letter-spacing: 0.05em;
+    }
+    .input-row { display: flex; gap: 10px; margin-bottom: 12px; }
+    input {
+      flex: 1; background: #0f1117; border: 1px solid #2d3148;
+      border-radius: 8px; color: #e2e8f0; font-size: 0.95rem;
+      padding: 10px 14px; outline: none; transition: border-color 0.15s;
+    }
+    input:focus { border-color: #6366f1; }
+    input::placeholder { color: #475569; }
+    .btn-row { display: flex; gap: 8px; flex-wrap: wrap; }
+    button.primary {
+      background: #6366f1; border: none; border-radius: 8px;
+      color: #fff; cursor: pointer; font-size: 0.9rem; font-weight: 500;
+      padding: 10px 20px; transition: background 0.15s; white-space: nowrap;
+    }
+    button.primary:hover { background: #4f46e5; }
+    button.primary:disabled { background: #334155; cursor: not-allowed; }
+    button.secondary {
+      background: #1e2130; border: 1px solid #6366f1; border-radius: 8px;
+      color: #a5b4fc; cursor: pointer; font-size: 0.9rem; font-weight: 500;
+      padding: 10px 20px; transition: all 0.15s; white-space: nowrap;
+    }
+    button.secondary:hover { background: #2d3148; }
+    button.secondary:disabled { opacity: 0.4; cursor: not-allowed; }
+    button.green {
+      background: #14532d; border: 1px solid #16a34a; border-radius: 8px;
+      color: #4ade80; cursor: pointer; font-size: 0.9rem; font-weight: 500;
+      padding: 10px 20px; transition: all 0.15s; white-space: nowrap;
+    }
+    button.green:hover { background: #166534; }
+    button.green:disabled { opacity: 0.4; cursor: not-allowed; }
+    button.generate {
+      background: linear-gradient(135deg, #6366f1, #a855f7);
+      border: none; border-radius: 8px;
+      color: #fff; cursor: pointer; font-size: 0.9rem; font-weight: 600;
+      padding: 10px 22px; transition: opacity 0.15s; white-space: nowrap;
+    }
+    button.generate:hover { opacity: 0.88; }
+    button.generate:disabled { opacity: 0.4; cursor: not-allowed; }
+    .output-panel {
+      margin-top: 20px;
+      background: #0f1117; border: 1px solid #2d3148;
+      border-radius: 10px; overflow: hidden;
+    }
+    .output-tabs { display: flex; border-bottom: 1px solid #2d3148; }
+    .tab-btn {
+      background: none; border: none; color: #64748b; cursor: pointer;
+      font-size: 0.82rem; font-weight: 500; padding: 10px 18px;
+      transition: all 0.15s; border-bottom: 2px solid transparent;
+    }
+    .tab-btn.active { color: #a5b4fc; border-bottom-color: #6366f1; }
+    .tab-btn:hover:not(.active) { color: #94a3b8; }
+    .output-actions {
+      display: flex; gap: 8px; padding: 10px 14px;
+      border-bottom: 1px solid #2d3148;
+    }
+    .action-btn {
+      background: #1e2130; border: 1px solid #2d3148; border-radius: 6px;
+      color: #94a3b8; cursor: pointer; font-size: 0.78rem; padding: 5px 12px;
+      transition: all 0.15s;
+    }
+    .action-btn:hover { border-color: #6366f1; color: #a5b4fc; }
+    .output-content {
+      font-family: "SF Mono", "Fira Code", monospace;
+      font-size: 0.78rem; line-height: 1.6; color: #cbd5e1;
+      padding: 16px; max-height: 400px; overflow-y: auto;
+      white-space: pre-wrap; word-break: break-word;
+    }
+    .output-content::-webkit-scrollbar { width: 4px; }
+    .output-content::-webkit-scrollbar-thumb { background: #2d3148; border-radius: 4px; }
+    .output-meta { font-size: 0.75rem; color: #475569; padding: 8px 14px; border-top: 1px solid #2d3148; }
+    .examples { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+    .example-btn {
+      background: #0f1117; border: 1px solid #2d3148; border-radius: 6px;
+      color: #64748b; cursor: pointer; font-size: 0.75rem; padding: 4px 10px;
+      transition: all 0.15s;
+    }
+    .example-btn:hover { border-color: #6366f1; color: #a5b4fc; }
+    .example-btn.site { }
+    .example-btn.site:hover { border-color: #16a34a; color: #4ade80; }
+    .result { margin-top: 24px; display: none; }
+    .result.visible { display: block; }
+    .section-title {
+      font-size: 0.75rem; font-weight: 600; color: #64748b;
+      text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 12px;
+    }
+    .badge {
+      font-size: 0.72rem; font-weight: 600; padding: 3px 10px;
+      border-radius: 20px; text-transform: uppercase; letter-spacing: 0.05em;
+      display: inline-block; margin-right: 6px;
+    }
+    .badge-git     { background: #1e3a5f; color: #60a5fa; }
+    .badge-site    { background: #1a3a2a; color: #4ade80; }
+    .badge-ssg     { background: #2d1f5e; color: #a78bfa; }
+    .badge-source  { background: #1a2f1a; color: #86efac; }
+    .badge-existing{ background: #2a1a00; color: #fbbf24; }
+    .badge-err     { background: #3b1f1f; color: #f87171; }
+    .grid { display: grid; grid-template-columns: 160px 1fr; gap: 9px 16px; }
+    .grid-key { font-size: 0.78rem; color: #64748b; font-weight: 500; padding-top: 2px; }
+    .grid-val { font-size: 0.88rem; color: #e2e8f0; word-break: break-all; }
+    .grid-val.muted { color: #334155; font-style: italic; }
+    .divider { border: none; border-top: 1px solid #2d3148; margin: 20px 0; }
+    .pages-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+    .page-list { display: flex; flex-direction: column; gap: 8px; max-height: 420px; overflow-y: auto; }
+    .page-list::-webkit-scrollbar { width: 4px; }
+    .page-list::-webkit-scrollbar-thumb { background: #2d3148; border-radius: 4px; }
+    .page-item {
+      background: #0f1117; border: 1px solid #2d3148;
+      border-radius: 8px; padding: 12px 14px;
+    }
+    .page-title { font-size: 0.9rem; font-weight: 500; color: #e2e8f0; margin-bottom: 3px; }
+    .page-desc  { font-size: 0.8rem; color: #64748b; margin-bottom: 5px; }
+    .page-meta  { font-size: 0.72rem; color: #475569; font-family: monospace; }
+    .spinner {
+      width: 16px; height: 16px; border: 2px solid #334155; border-top-color: #6366f1;
+      border-radius: 50%; animation: spin 0.7s linear infinite;
+      display: inline-block; vertical-align: middle; margin-right: 8px;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .step { display: flex; align-items: center; gap: 10px; font-size: 0.85rem; color: #64748b; margin-bottom: 8px; }
+    .step-dot { width: 8px; height: 8px; border-radius: 50%; background: #334155; flex-shrink: 0; }
+    .step-dot.done   { background: #4ade80; }
+    .step-dot.active { background: #6366f1; animation: pulse 1s ease-in-out infinite; }
+    @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+    .step.done-text { color: #94a3b8; }
+    .error-msg { color: #f87171; font-size: 0.875rem; margin-top: 8px; }
+    .server-note { font-size: 0.78rem; color: #475569; margin-top: 16px; text-align: center; }
+    .server-note code { background: #1e2130; border: 1px solid #2d3148; border-radius: 4px; font-size: 0.75rem; padding: 1px 6px; }
+    .alert {
+      background: #2a1a00; border: 1px solid #92400e; border-radius: 8px;
+      color: #fbbf24; font-size: 0.82rem; padding: 10px 14px; margin-top: 12px;
+    }
+  </style>
+</head>
+<body>
+
+<h1>llmstxt-generator</h1>
+<p class="subtitle">Dev Tester — Phase 1 · Phase 2 · Phase 3</p>
+
+<div class="card">
+  <label>Paste a Git repo or docs site URL</label>
+  <div class="input-row">
+    <input id="urlInput" type="text" placeholder="https://github.com/owner/repo  or  https://docs.example.com" />
+  </div>
+  <div class="btn-row">
+    <button class="primary"    id="detectBtn"   onclick="runDetect()">Detect</button>
+    <button class="secondary"  id="ingestBtn"   onclick="runIngest()">Ingest (Git repo)</button>
+    <button class="green"      id="crawlBtn"    onclick="runCrawl()">Crawl (Site URL)</button>
+    <button class="generate"   id="generateBtn" onclick="runGenerate()">&#9889; Generate llms.txt</button>
+  </div>
+
+  <div class="examples">
+    <span style="font-size:0.75rem;color:#475569;padding-top:4px">Git repos:</span>
+    <button class="example-btn" onclick="fill('https://github.com/withastro/starlight')">Starlight</button>
+    <button class="example-btn" onclick="fill('https://github.com/squidfunk/mkdocs-material')">MkDocs</button>
+    <button class="example-btn" onclick="fill('https://github.com/vuejs/vitepress')">VitePress</button>
+    <button class="example-btn" onclick="fill('https://github.com/facebook/docusaurus')">Docusaurus</button>
+    <span style="font-size:0.75rem;color:#475569;padding-top:4px;margin-left:8px">Site URLs:</span>
+    <button class="example-btn site" onclick="fill('https://docs.anthropic.com')">Anthropic</button>
+    <button class="example-btn site" onclick="fill('https://docs.python.org')">Python</button>
+    <button class="example-btn site" onclick="fill('https://fastapi.tiangolo.com')">FastAPI</button>
+    <button class="example-btn site" onclick="fill('https://docs.github.com')">GitHub Docs</button>
+  </div>
+
+  <div class="result" id="result"></div>
+</div>
+
+<p class="server-note">Requires backend → <code>uvicorn main:app --reload</code> on port 8000</p>
+
+<script>
+const API = "http://localhost:8000/api";
+
+function fill(url) { document.getElementById("urlInput").value = url; }
+
+function setLoading(steps) {
+  const el = document.getElementById("result");
+  el.className = "result visible";
+  el.innerHTML = steps.map((s, i) => `
+    <div class="step" id="step${i}">
+      <div class="step-dot ${i===0?'active':''}"></div><span>${s}</span>
+    </div>`).join("");
+}
+function advanceStep(i) {
+  const prev = document.getElementById(`step${i-1}`);
+  const curr = document.getElementById(`step${i}`);
+  if (prev) { prev.querySelector(".step-dot").className = "step-dot done"; prev.className = "step done-text"; }
+  if (curr) curr.querySelector(".step-dot").className = "step-dot active";
+}
+function allDone(n) {
+  for (let i=0;i<n;i++) {
+    const el = document.getElementById(`step${i}`);
+    if (el) { el.querySelector(".step-dot").className="step-dot done"; el.className="step done-text"; }
+  }
+}
+
+async function runDetect() {
+  const url = document.getElementById("urlInput").value.trim();
+  if (!url) return;
+  setBtns(true);
+  setLoading(["Detecting input type & provider…"]);
+  try {
+    const d = await post("/detect", {url});
+    allDone(1);
+    renderDetect(d);
+  } catch(e) { renderError(e.message); }
+  finally { setBtns(false); }
+}
+
+async function runIngest() {
+  const url = document.getElementById("urlInput").value.trim();
+  if (!url) return;
+  setBtns(true);
+  setLoading([
+    "Detecting input type & provider…",
+    "Fetching file tree from Git API…",
+    "Detecting SSG & docs folder…",
+    "Fetching & parsing markdown pages…",
+  ]);
+  try {
+    const detected = await post("/detect", {url});
+    advanceStep(1);
+    if (detected.input_type !== "git_repo") {
+      allDone(4); renderDetect(detected);
+      renderError("Not a Git repo — use Crawl button for site URLs.");
+      return;
+    }
+    advanceStep(2);
+    const ingested = await post("/ingest", {url});
+    allDone(4);
+    renderIngest(detected, ingested);
+  } catch(e) { renderError(e.message); }
+  finally { setBtns(false); }
+}
+
+async function runCrawl() {
+  const url = document.getElementById("urlInput").value.trim();
+  if (!url) return;
+  setBtns(true);
+  setLoading([
+    "Detecting input type…",
+    "Checking for existing llms.txt…",
+    "Parsing sitemap.xml…",
+    "Fetching & extracting pages…",
+  ]);
+  try {
+    const detected = await post("/detect", {url});
+    advanceStep(1);
+    if (detected.input_type === "git_repo") {
+      allDone(4); renderDetect(detected);
+      renderError("This is a Git repo — use Ingest button instead.");
+      return;
+    }
+    advanceStep(2); advanceStep(3);
+    const crawled = await post("/crawl", {url});
+    allDone(4);
+    renderCrawl(crawled);
+  } catch(e) { renderError(e.message); }
+  finally { setBtns(false); }
+}
+
+async function post(path, body) {
+  const res = await fetch(API + path, {
+    method: "POST",
+    headers: {"Content-Type":"application/json"},
+    body: JSON.stringify(body),
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(()=>({}));
+    throw new Error(err.detail || `HTTP ${res.status}`);
+  }
+  return res.json();
+}
+
+function renderDetect(d) {
+  const el = document.getElementById("result");
+  const isGit = d.input_type === "git_repo";
+  el.innerHTML += `
+    <hr class="divider"/>
+    <p class="section-title">Detection Result</p>
+    <div class="grid">
+      <div class="grid-key">Input type</div>
+      <div class="grid-val"><span class="badge ${isGit?'badge-git':'badge-site'}">${d.input_type}</span></div>
+      ${isGit ? `
+      <div class="grid-key">Provider</div><div class="grid-val">${d.provider}</div>
+      <div class="grid-key">Owner / Repo</div><div class="grid-val">${d.owner} / ${d.repo}</div>
+      <div class="grid-key">API base</div><div class="grid-val">${d.api_base}</div>
+      ` : `
+      <div class="grid-key">Site URL</div><div class="grid-val">${d.site_url}</div>
+      `}
+    </div>`;
+}
+
+function renderIngest(detected, d) {
+  const el = document.getElementById("result");
+  renderDetect(detected);
+  el.innerHTML += `
+    <hr class="divider"/>
+    <p class="section-title">Git Ingest Result</p>
+    <div class="grid" style="margin-bottom:16px">
+      <div class="grid-key">SSG</div><div class="grid-val"><span class="badge badge-ssg">${d.ssg}</span></div>
+      <div class="grid-key">Docs path</div><div class="grid-val">${d.docs_path}</div>
+      <div class="grid-key">Total pages</div><div class="grid-val">${d.total_pages}</div>
+    </div>
+    ${renderPageList(d.pages, p => p.slug)}`;
+}
+
+function renderCrawl(d) {
+  const el = document.getElementById("result");
+  const sourceLabel = d.source.replace(/_/g," ");
+  const isExisting = d.source === "existing_llmstxt";
+  el.innerHTML += `
+    <hr class="divider"/>
+    <p class="section-title">Crawl Result</p>
+    <div class="grid" style="margin-bottom:16px">
+      <div class="grid-key">Site URL</div><div class="grid-val">${d.site_url}</div>
+      <div class="grid-key">Source</div><div class="grid-val"><span class="badge ${isExisting?'badge-existing':'badge-source'}">${sourceLabel}</span></div>
+      <div class="grid-key">Total pages</div><div class="grid-val">${d.total_pages}</div>
+    </div>
+    ${isExisting ? `<div class="alert">Site already has llms.txt — returned existing file directly.</div>` : ""}
+    ${renderPageList(d.pages, p => p.url)}`;
+}
+
+function renderPageList(pages, metaFn) {
+  return `
+    <div class="pages-header">
+      <p class="section-title" style="margin:0">Pages</p>
+      <span style="font-size:0.78rem;color:#475569">${pages.length} shown</span>
+    </div>
+    <div class="page-list">
+      ${pages.map(p => `
+        <div class="page-item">
+          <div class="page-title">${esc(p.title)||'<em style="color:#475569">No title</em>'}</div>
+          <div class="page-desc">${esc(p.description)||'<em style="color:#334155">No description</em>'}</div>
+          <div class="page-meta">${esc(metaFn(p))}</div>
+        </div>`).join("")}
+    </div>`;
+}
+
+function renderError(msg) {
+  document.getElementById("result").innerHTML += `<p class="error-msg" style="margin-top:12px">${msg}</p>`;
+}
+async function runGenerate() {
+  const url = document.getElementById("urlInput").value.trim();
+  if (!url) return;
+  setBtns(true);
+  setLoading([
+    "Detecting URL type…",
+    "Fetching content…",
+    "Building llms.txt + llms-full.txt…",
+  ]);
+  try {
+    advanceStep(1);
+    const result = await post("/generate", { url });
+    allDone(3);
+    renderGenerate(result);
+  } catch(e) { renderError(e.message); }
+  finally { setBtns(false); }
+}
+
+function renderGenerate(d) {
+  const el = document.getElementById("result");
+  el.innerHTML += `
+    <hr class="divider"/>
+    <p class="section-title">Generated Output</p>
+    <div class="grid" style="margin-bottom:16px">
+      <div class="grid-key">Site</div><div class="grid-val">${esc(d.site_name)}</div>
+      <div class="grid-key">Source</div><div class="grid-val"><span class="badge badge-source">${d.source}</span></div>
+      <div class="grid-key">Pages</div><div class="grid-val">${d.total_pages}</div>
+    </div>
+    <div class="output-panel" id="outputPanel">
+      <div class="output-tabs">
+        <button class="tab-btn active" onclick="switchTab('llms')">llms.txt</button>
+        <button class="tab-btn"        onclick="switchTab('llms_full')">llms-full.txt</button>
+      </div>
+      <div class="output-actions">
+        <button class="action-btn" onclick="copyOutput()">Copy</button>
+        <button class="action-btn" onclick="downloadOutput('llms.txt')">Download llms.txt</button>
+        <button class="action-btn" onclick="downloadOutput('llms-full.txt', true)">Download llms-full.txt</button>
+      </div>
+      <div class="output-content" id="outputContent">${esc(d.llms_txt)}</div>
+      <div class="output-meta" id="outputMeta">${d.llms_txt.length} chars · llms.txt</div>
+    </div>`;
+
+  // Store for tab switching
+  window._llmsTxt     = d.llms_txt;
+  window._llmsFullTxt = d.llms_full_txt;
+}
+
+function switchTab(tab) {
+  const content = tab === 'llms' ? window._llmsTxt : window._llmsFullTxt;
+  const label   = tab === 'llms' ? 'llms.txt' : 'llms-full.txt';
+  document.getElementById("outputContent").textContent = content;
+  document.getElementById("outputMeta").textContent = `${content.length} chars · ${label}`;
+  document.querySelectorAll(".tab-btn").forEach((b,i) => b.classList.toggle("active", i === (tab==='llms'?0:1)));
+  window._activeTab = tab;
+}
+
+function copyOutput() {
+  const txt = document.getElementById("outputContent").textContent;
+  navigator.clipboard.writeText(txt).then(() => {
+    const btn = event.target;
+    btn.textContent = "Copied!";
+    setTimeout(() => btn.textContent = "Copy", 1500);
+  });
+}
+
+function downloadOutput(filename, full=false) {
+  const txt = full ? window._llmsFullTxt : window._llmsTxt;
+  const a = document.createElement("a");
+  a.href = "data:text/plain;charset=utf-8," + encodeURIComponent(txt);
+  a.download = filename;
+  a.click();
+}
+
+function setBtns(d) {
+  ["detectBtn","ingestBtn","crawlBtn","generateBtn"].forEach(id => document.getElementById(id).disabled = d);
+}
+function esc(s) {
+  return String(s||"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+}
+
+document.getElementById("urlInput").addEventListener("keydown", e => {
+  if (e.key === "Enter") runGenerate();
+});
+</script>
+</body>
+</html>
