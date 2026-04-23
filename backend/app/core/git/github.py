@@ -1,6 +1,10 @@
+import logging
+import os
 from urllib.parse import quote
 from fastapi import HTTPException
 from app.core.git.base import GitClient
+
+logger = logging.getLogger(__name__)
 
 
 class GitHubClient(GitClient):
@@ -12,10 +16,17 @@ class GitHubClient(GitClient):
     """
 
     def _default_headers(self) -> dict:
-        return {
+        headers = {
             "Accept": "application/vnd.github+json",
             "X-GitHub-Api-Version": "2022-11-28",
         }
+        token = os.environ.get("GITHUB_TOKEN", "").strip()
+        if token:
+            headers["Authorization"] = f"Bearer {token}"
+            logger.debug("GitHub client: using authenticated requests")
+        else:
+            logger.debug("GitHub client: using unauthenticated requests (60 req/hr limit)")
+        return headers
 
     async def get_file_tree(self) -> list[str]:
         url = f"{self.api_base}/repos/{self.owner}/{self.repo}/git/trees/HEAD"

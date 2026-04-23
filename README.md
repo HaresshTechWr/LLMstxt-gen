@@ -377,29 +377,39 @@ The script does the same as above — installs everything, starts both servers, 
 
 ### Setting a GitHub token (recommended)
 
-Without a token, GitHub's API allows 60 requests per hour. Large repositories will hit this quickly. A personal access token raises the limit to 5 000 requests per hour.
+Without a token, GitHub's API allows 60 requests per hour. Large repositories will hit this limit. A personal access token raises it to 5 000 requests per hour.
+
+**The token is used server-side only.** It is read by the backend from an environment variable, used exclusively in the `Authorization` header of outbound GitHub API requests, and is never logged, never returned in any API response, and never sent to the browser. The `.gitignore` in this project excludes `.env` from version control, so it cannot be accidentally committed.
 
 **1. Get a token**
 
-Go to [github.com/settings/tokens](https://github.com/settings/tokens) → *Generate new token (classic)* → no scopes needed for public repos → copy the token.
+Go to [github.com/settings/tokens](https://github.com/settings/tokens) → *Generate new token (classic)* → grant no scopes (public repos require none) → copy the token.
 
-**2. Add it to `.env` at the project root**
+**2. Add it to `.env` in the project root**
 
-Open `.env` in the root of the project (copy `.env.example` first if the file doesn't exist yet):
-
-```bash
-cp .env.example .env   # skip if .env already exists
+```
+llmstxt-generator/
+└── .env        ← edit this file
 ```
 
-Then edit `.env` and set the token:
+Copy the example file if `.env` doesn't exist yet:
+
+```bash
+cp .env.example .env
+```
+
+Open `.env` and set the token on the `GITHUB_TOKEN` line:
 
 ```
 GITHUB_TOKEN=ghp_your_token_here
 ```
 
-The start script loads this file automatically every time you run `./start.sh` (or `.\start.ps1`), so no further steps are needed.
+Save the file. That's all — do not commit it, do not share it.
 
-For Docker, the same `.env` file is used — `docker-compose.yml` reads it automatically.
+- **`./start.sh` / `.\start.ps1`** — loads `.env` automatically before starting the backend
+- **Docker** — `docker-compose.yml` reads `.env` automatically
+
+The token goes no further than the backend process. The frontend never sees it.
 
 ---
 
@@ -411,7 +421,7 @@ For Docker, the same `.env` file is used — `docker-compose.yml` reads it autom
 | `Node.js not found` | Install Node.js 20+ from [nodejs.org](https://nodejs.org) |
 | `Port 8000 / 3000 in use` | Stop whatever is running on that port, then re-run the script |
 | Backend starts but UI is blank | Check `/tmp/llmstxt-backend.log` (macOS/Linux) or `%TEMP%\llmstxt-backend.log` (Windows) |
-| GitHub rate limit error | Add `GITHUB_TOKEN=ghp_your_token` to `.env` in the project root (see above) |
+| GitHub rate limit error | Add `GITHUB_TOKEN=ghp_your_token` to `.env` in the project root — see "Setting a GitHub token" above |
 
 ---
 
