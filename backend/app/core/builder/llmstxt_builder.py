@@ -1,7 +1,7 @@
 """
 Builds llms.txt and llms-full.txt from structured page data.
 
-llms.txt format (per spec at llmstxt.info):
+llms.txt format (per spec at llmstxt.org):
 ─────────────────────────────────────────
 # Site Name
 
@@ -17,8 +17,10 @@ llms.txt format (per spec at llmstxt.info):
 - [Page Title](url): Short description
 ─────────────────────────────────────────
 
-llms-full.txt: same structure but each entry is followed by the full
-page body content inside an <llmstxt-content> block (plain text, not fenced).
+llms-full.txt: same header/section structure as llms.txt.
+Each H2 section contains the complete file list first (keeping it
+contiguous and parseable), then the full body content for each page
+follows as prose blocks within the same section.
 """
 
 from __future__ import annotations
@@ -87,6 +89,8 @@ def build_llms_full_txt(inp: BuildInput) -> str:
     for section_name, pages in sections.items():
         lines.append(f"## {section_name}")
         lines.append("")
+
+        # File list first — kept contiguous so parsers can read it cleanly.
         for page in pages:
             url = _page_url(page, inp.base_url)
             desc = _format_description(page.description)
@@ -95,12 +99,14 @@ def build_llms_full_txt(inp: BuildInput) -> str:
             else:
                 lines.append(f"- [{page.title}]({url})")
 
-            # Append full body if available
+        # Full body content follows the complete list for this section.
+        for page in pages:
             body = (page.body or "").strip()
             if body:
                 lines.append("")
-                lines.append(body)
+                lines.append(f"**{page.title}**")
                 lines.append("")
+                lines.append(body)
 
         lines.append("")
 
